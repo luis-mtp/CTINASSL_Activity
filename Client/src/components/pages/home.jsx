@@ -44,7 +44,6 @@ function Home() {
           </div>
 
           <div className="hero-visual">
-            {/* Replace src with your clipboard 3D illustration */}
             <div className="hero-circle-bg">
               <img
                 src={checklistImg}

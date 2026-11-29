@@ -1,9 +1,15 @@
 const express = require('express');
+const connectDB = require('./components/config/dbConnect');
+const UserRoutes = require('./components/controller/userController');
 
 const app = express();
 
+connectDB();
+
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
+
+app.use('/users', UserRoutes);
 
 app.get('/', (request, response) => {
     response.status(200).send("Hello");

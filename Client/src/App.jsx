@@ -2,6 +2,11 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Home from './components/pages/home';
 import Login from './components/pages/login';
 import Signup from './components/pages/signup';
+import DashboardLayout from './components/widgets/dashboardLayout';
+import Dashboard from './components/pages/main/dashboard';
+import Inventory from './components/pages/main/inventory';
+import Sales from './components/pages/main/sales';
+import Purchases from './components/pages/main/purchases';
 
 function App() {
   return (
@@ -9,6 +14,14 @@ function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
+
+      <Route element={<DashboardLayout />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/inventory" element={<Inventory />} />
+        <Route path="/sales" element={<Sales />} />
+        <Route path="/purchases" element={<Purchases />} />
+      </Route>
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

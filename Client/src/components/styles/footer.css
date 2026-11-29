@@ -15,13 +15,23 @@
   font-family: Georgia, serif;
   font-style: italic;
   font-size: 0.85rem;
-  color: #1b6b32;
   margin-top: 4px;
 }
 
 .footer-socials {
   display: flex;
   gap: 16px;
+}
+
+.footer-socials a:hover {
+  transform: scale(1.15);
+}
+
+.footer-icon {
+  width: 100%;
+  max-width: none;
+  height: auto;
+  object-fit: contain;
 }
 
 .footer-socials a {
@@ -35,4 +45,7 @@
   justify-content: center;
   text-decoration: none;
   font-weight: bold;
+
+  transition: transform 0.25s ease;
+  cursor: pointer;
 }

@@ -1,0 +1,167 @@
+.apm-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 24, 39, 0.55);
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.apm-modal {
+  background-color: #eaf7ee;
+  width: 100%;
+  max-width: 580px;
+  border-radius: 14px;
+  padding: 26px 28px 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  animation: popIn 0.18s ease-out;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.apm-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #2c2c2c;
+  line-height: 1.2;
+}
+
+.apm-subtitle {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  margin-top: 4px;
+}
+
+.apm-divider {
+  border: none;
+  border-top: 1px solid #d1d5db;
+  margin: 16px 0 20px;
+}
+
+.apm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.apm-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.apm-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.apm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.apm-field label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.apm-field input,
+.apm-field select {
+  width: 100%;
+  padding: 10px 12px;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #111827;
+  font-family: inherit;
+}
+
+.apm-field input::placeholder {
+  color: #9ca3af;
+  font-weight: 600;
+}
+
+.apm-field input:focus,
+.apm-field select:focus {
+  outline: 2px solid #2e7d32;
+  border-color: transparent;
+}
+
+.apm-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.apm-select-wrap select {
+  appearance: none;
+  padding-right: 34px;
+  cursor: pointer;
+}
+
+.apm-select-icon {
+  position: absolute;
+  right: 12px;
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.apm-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.apm-btn-cancel {
+  background-color: #ffffff;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  padding: 9px 22px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+}
+
+.apm-btn-cancel:hover {
+  background-color: #f3f4f6;
+}
+
+.apm-btn-create {
+  background-color: #baf2a8;
+  border: 1px solid #82b578;
+  border-radius: 6px;
+  padding: 9px 22px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1b6b32;
+  cursor: pointer;
+}
+
+.apm-btn-create:hover {
+  background-color: #a6ea91;
+}
+
+@media (max-width: 600px) {
+  .apm-grid-2,
+  .apm-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}

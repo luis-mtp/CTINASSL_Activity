@@ -1,0 +1,265 @@
+.act-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* TOOLBAR */
+.act-toolbar-card {
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 13px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.act-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.act-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.act-search-icon {
+  position: absolute;
+  left: 12px;
+  color: #9ca3af;
+}
+
+.act-search-input {
+  width: 245px;
+  padding: 7px 12px 7px 34px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: #111827;
+}
+
+.act-search-input::placeholder {
+  color: #9ca3af;
+}
+
+.act-search-input:focus {
+  outline: 2px solid #2e7d32;
+  border-color: transparent;
+}
+
+.act-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.act-date-select {
+  appearance: none;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 7px 42px 7px 12px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #111827;
+  cursor: pointer;
+}
+
+.act-select-chevron {
+  position: absolute;
+  right: 10px;
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+/* MOVEMENT SEGMENTED TABS */
+.act-movement-tabs {
+  display: inline-flex;
+  background-color: #d4d4d4;
+  padding: 3px;
+  border-radius: 6px;
+  gap: 2px;
+}
+
+.act-tab-btn {
+  border: none;
+  background: transparent;
+  color: #6b7280;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.act-tab-btn.active {
+  background-color: #ffffff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.act-btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #f3f4f6;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 7px 32px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.act-btn-export:hover {
+  background-color: #e5e7eb;
+  color: #374151;
+}
+
+/* KPI GRID */
+.act-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.act-kpi-card {
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 16px 20px;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.act-kpi-title {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.act-kpi-value {
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.1;
+  margin: 6px 0 4px;
+}
+
+.act-kpi-sub {
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+/* ACTIVITY TABLE */
+.act-table-card {
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  overflow-x: auto;
+  min-height: 440px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.act-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.act-table thead {
+  background-color: #e5e7eb;
+}
+
+.act-table th {
+  text-align: left;
+  padding: 13px 18px;
+  font-weight: 700;
+  color: #1f2937;
+  border-bottom: 1px solid #d1d5db;
+  white-space: nowrap;
+}
+
+.act-table td {
+  padding: 11px 18px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.act-date-cell {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+}
+
+.act-logid-cell {
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.act-prod-name {
+  font-weight: 700;
+  color: #111827;
+}
+
+.act-prod-bin {
+  font-size: 0.68rem;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.act-move-text,
+.act-qty-text {
+  font-weight: 700;
+}
+
+.act-move-text.sale,
+.act-qty-text.sale {
+  color: #ef4444;
+}
+
+.act-move-text.restock,
+.act-qty-text.restock {
+  color: #1b6b32;
+}
+
+.act-impact-cell {
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.act-chevron {
+  margin: 0 6px;
+}
+
+.act-val-cell {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.act-empty-row {
+  text-align: center;
+  padding: 40px !important;
+  color: #9ca3af;
+}
+
+@media (max-width: 900px) {
+  .act-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

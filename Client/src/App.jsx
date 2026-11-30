@@ -6,7 +6,7 @@ import DashboardLayout from './components/widgets/dashboardLayout';
 import Dashboard from './components/pages/main/dashboard';
 import Inventory from './components/pages/main/inventory';
 import Sales from './components/pages/main/sales';
-import Purchases from './components/pages/main/purchases';
+import StockActivity from './components/pages/main/activity';
 
 function App() {
   return (
@@ -19,7 +19,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/sales" element={<Sales />} />
-        <Route path="/purchases" element={<Purchases />} />
+        <Route path="/stock-activity" element={<StockActivity />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

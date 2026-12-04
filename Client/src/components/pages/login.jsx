@@ -5,39 +5,51 @@ import API_ENDPOINT from '../config/config';
 import '../styles/auth.css';
 import loginImage from '../../assets/login_image.png';
 
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleLogin = async (event) => {
     event.preventDefault();
+    setErrorMessage('');
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!EMAIL_FORMAT.test(cleanEmail)) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+
+    if (!password) {
+      setErrorMessage('Please enter your password.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const result = await axios.post(`${API_ENDPOINT}/users/login`, {
-        email: email.trim(),
+        email: cleanEmail,
         password: password,
       });
 
       if (result.data.success) {
-        // ! Store logged-in user ID for profile fetching
+        // ! Store only the User ID for fetching profile & user-specific inventory
         localStorage.setItem('shelflyUserId', result.data.user.id);
-
-        // TODO: Remove/Add that displays login success other than alerting 
-        alert(result.data.message);
         navigate('/dashboard');
       } else {
-        // TODO: Change unsuccessful login notification (Wrong Credentials or No User Found)
-        alert(result.data.message);
+        setErrorMessage(result.data.message);
       }
     } catch (error) {
-      console.error(error);
       const serverMsg =
         error.response?.data?.message || 'Unable to connect to the server.';
-      alert(serverMsg);
+      setErrorMessage(serverMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -61,14 +73,14 @@ function Login() {
             Sign in to monitor your stock levels and warehouse activity
           </p>
 
-          <form className="auth-form" onSubmit={handleLogin}>
+          <form className="auth-form" onSubmit={handleLogin} noValidate>
             <div className="form-group">
-              <label htmlFor="login-email">Email/Username</label>
+              <label htmlFor="login-email">Email</label>
               <input
                 id="login-email"
-                type="text"
+                type="email"
                 className="auth-input"
-                placeholder="Enter your Email or Username"
+                placeholder="Enter your Email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -110,6 +122,12 @@ function Login() {
                 Forgot Password?
               </a>
             </div>
+
+            {errorMessage && (
+              <p style={{ color: '#b91c1c', fontSize: '0.82rem', fontWeight: 500 }}>
+                {errorMessage}
+              </p>
+            )}
 
             <button
               type="submit"

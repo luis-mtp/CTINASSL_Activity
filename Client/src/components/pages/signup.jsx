@@ -4,23 +4,45 @@ import axios from 'axios';
 import API_ENDPOINT from '../config/config';
 import '../styles/auth.css';
 
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
+  const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigate = useNavigate();
 
   const handleSignup = async (event) => {
     event.preventDefault();
+    setErrorMessage('');
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = name.trim();
+
+    if (!EMAIL_FORMAT.test(cleanEmail)) {
+      setErrorMessage('Please enter a valid email address (e.g., name@example.com).');
+      return;
+    }
+
+    if (cleanName.length < 2) {
+      setErrorMessage('Please enter your name (at least 2 characters).');
+      return;
+    }
+
+    if (password.length < 6) {
+      setErrorMessage('Password must be at least 6 characters long.');
+      return;
+    }
 
     if (password !== confirmPassword) {
-      alert('Passwords do not match!');
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
@@ -28,22 +50,23 @@ function Signup() {
 
     try {
       const result = await axios.post(`${API_ENDPOINT}/users/create`, {
-        email: email.trim(),
-        name: username.trim(), // Maps Username input to backend 'name' field
+        email: cleanEmail,
+        name: cleanName,
         password: password,
       });
 
       if (result.data.success) {
+
+        // TODO: Change Success Message other than alert
         alert(result.data.message);
         navigate('/login');
       } else {
-        alert(result.data.message);
+        setErrorMessage(result.data.message);
       }
     } catch (error) {
-      console.error(error);
       const serverMsg =
-        error.response?.data?.message || 'Unable to create account.';
-      alert(serverMsg);
+        error.response?.data?.message || 'Unable to connect to the server.';
+      setErrorMessage(serverMsg);
     } finally {
       setIsSubmitting(false);
     }
@@ -65,7 +88,7 @@ function Signup() {
           Start tracking your stock and managing your shelves in real time.
         </p>
 
-        <form className="auth-form" onSubmit={handleSignup}>
+        <form className="auth-form" onSubmit={handleSignup} noValidate>
           <div className="form-group">
             <label htmlFor="signup-email">Email</label>
             <input
@@ -80,14 +103,14 @@ function Signup() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="signup-username">Username</label>
+            <label htmlFor="signup-username">Name</label>
             <input
               id="signup-username"
               type="text"
               className="auth-input"
-              placeholder="Enter your Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter your Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               required
             />
           </div>
@@ -143,6 +166,12 @@ function Signup() {
               </button>
             </div>
           </div>
+
+          {errorMessage && (
+            <p style={{ color: '#b91c1c', fontSize: '0.72rem', fontWeight: 500 }}>
+              {errorMessage}
+            </p>
+          )}
 
           <button
             type="submit"

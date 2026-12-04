@@ -1,12 +1,7 @@
 const router = require('express').Router();
 const Product = require('../model/productModel');
 const StockLog = require('../model/stockLogModel');
-
-// Helper to generate sequential per-user log codes (LOG-00001, LOG-00002...)
-async function generateNextLogCode(userId) {
-    const count = await StockLog.countDocuments({ userId });
-    return `LOG-${String(count + 1).padStart(5, '0')}`;
-}
+const generateNextLogCode = require('../utils/logCodeGenerator');
 
 // Get All Products for a Specific User
 router.get('/user/:userId', async (request, response) => {
@@ -83,7 +78,7 @@ router.post('/create', async (request, response) => {
 
         // Record initial stock entry in StockLog if starting quantity > 0
         if (initialQty > 0) {
-        const logCode = await generateNextLogCode(userId);
+        const logCode = await generateNextLogCode(userId, 'Restock');
         await StockLog.create({
             userId,
             productId: newProduct._id,

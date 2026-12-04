@@ -1,11 +1,7 @@
 const router = require('express').Router();
 const Product = require('../model/productModel');
 const StockLog = require('../model/stockLogModel');
-
-async function generateNextLogCode(userId) {
-    const count = await StockLog.countDocuments({ userId });
-    return `LOG-${String(count + 1).padStart(5, '0')}`;
-}
+const generateNextLogCode = require('../utils/logCodeGenerator');
 
 // Log a Stock Movement (Quick Stock Log: Sale or Restock)
 router.post('/log', async (request, response) => {
@@ -65,7 +61,7 @@ router.post('/log', async (request, response) => {
         const profit =
         movement === 'Sale' ? delta * (product.unitPrice - product.unitCost) : 0;
 
-        const logCode = await generateNextLogCode(userId);
+        const logCode = await generateNextLogCode(userId, movement);
 
         const newLog = await StockLog.create({
         userId,

@@ -15,40 +15,6 @@ router.get('/', async(request, response) => {
     };
 });
 
-// Create New User
-router.post('/create', async(request, response) => {
-    try {
-        const { email, name, password } = request.body;
-
-        const existingUser = await User.findOne({ email: email});
-        if (existingUser) {
-            response.status(409).json({
-                message: 'User with this email is already existing.',
-                success: false
-            });
-        }
-
-        const newUser = new User({
-            email: email,
-            name: name,
-            password: password,
-        });
-
-        await newUser.save();
-        response.status(201).json({
-            message: 'User Created Successfully.',
-            success: true,
-            user: newUser
-        });
-
-    } catch (error) {
-        response.status(500).json({
-            message: 'Unable to Create User.',
-            error: error.message
-        })
-    }
-});
-
 // Update User Details
 router.put('/update/:id', async (request, response) => {
     try {
@@ -97,37 +63,90 @@ router.delete('/delete/:id', async (request, response) => {
     }
 });
 
+// ! Auth Functionalities
+
+// Sign Up New User
+router.post('/create', async (request, response) => {
+    try {
+        const { email, name, password } = request.body;
+
+        if (!email || !name || !password) {
+            return response.status(400).json({
+                message: 'Email, username, and password are required.',
+                success: false,
+            });
+        }
+
+        const existingUser = await User.findOne({ email: email });
+        if (existingUser) {
+            return response.status(409).json({
+                message: 'User with this email already exists.',
+                success: false,
+            });
+        }
+
+        const newUser = new User({
+            email: email,
+            name: name,
+            password: password,
+        });
+
+        await newUser.save();
+            return response.status(201).json({
+            message: 'User Created Successfully.',
+            success: true,
+            user: {
+                id: newUser._id,
+                email: newUser.email,
+                name: newUser.name,
+            },
+        });
+    } catch (error) {
+        return response.status(500).json({
+            message: 'Unable to Create User.',
+            error: error.message,
+            success: false,
+        });
+    }
+});
+
 // Login User
 router.post('/login', async (request, response) => {
     try {
         const { email, password } = request.body;
 
-        const user = await User.findOne({ email: email });
+        const user = await User.findOne({
+            $or: [{ email: email }, { name: email }],
+        });
 
         if (!user) {
             return response.status(404).json({
-                message: 'User not found',
-                success: false
+                message: 'User not found.',
+                success: false,
             });
         }
 
-        if (user.email === email && user.password == password) {
+        if (user.password === password) {
             return response.status(200).json({
                 status: 'Login Successful',
                 message: `Hello ${user.name}, you have successfully logged in!`,
                 success: true,
-                user: user
+                user: {
+                id: user._id,
+                email: user.email,
+                name: user.name,
+                },
             });
         } else {
             return response.status(401).json({
-                message: 'Invalid email or password',
-                success: false
+                message: 'Invalid email/username or password.',
+                success: false,
             });
         }
     } catch (error) {
-        response.status(500).json({
-            message: 'Unable to Login',
-            success: false
+            return response.status(500).json({
+            message: 'Unable to Login.',
+            success: false,
         });
     }
 });

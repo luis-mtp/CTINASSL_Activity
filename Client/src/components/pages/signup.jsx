@@ -1,35 +1,64 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import API_ENDPOINT from '../config/config';
 import '../styles/auth.css';
 
 function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSignup = (e) => {
-    e.preventDefault();
+  const navigate = useNavigate();
+
+  const handleSignup = async (event) => {
+    event.preventDefault();
+
     if (password !== confirmPassword) {
       alert('Passwords do not match!');
       return;
     }
-    alert('Account created successfully!');
+
+    setIsSubmitting(true);
+
+    try {
+      const result = await axios.post(`${API_ENDPOINT}/users/create`, {
+        email: email.trim(),
+        name: username.trim(), // Maps Username input to backend 'name' field
+        password: password,
+      });
+
+      if (result.data.success) {
+        alert(result.data.message);
+        navigate('/login');
+      } else {
+        alert(result.data.message);
+      }
+    } catch (error) {
+      console.error(error);
+      const serverMsg =
+        error.response?.data?.message || 'Unable to create account.';
+      alert(serverMsg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="signup-page">
-      {/* Clickable Top-Left Logo */}
       <Link to="/" className="auth-logo">
         <span className="logo-green">SHELF</span>
         <span className="logo-dark">LY.</span>
       </Link>
 
-      {/* Decorative Background Circles */}
       <div className="signup-circle-small"></div>
       <div className="signup-circle-large"></div>
 
-      {/* Centered Form Card */}
       <div className="signup-card">
         <h1>Sign Up</h1>
         <p className="signup-subtitle">
@@ -44,6 +73,8 @@ function Signup() {
               type="email"
               className="auth-input"
               placeholder="Enter your Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
@@ -55,6 +86,8 @@ function Signup() {
               type="text"
               className="auth-input"
               placeholder="Enter your Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               required
             />
           </div>
@@ -111,8 +144,12 @@ function Signup() {
             </div>
           </div>
 
-          <button type="submit" className="btn-auth-submit">
-            Sign Up
+          <button
+            type="submit"
+            className="btn-auth-submit"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Creating Account...' : 'Sign Up'}
           </button>
 
           <p className="auth-switch-text">

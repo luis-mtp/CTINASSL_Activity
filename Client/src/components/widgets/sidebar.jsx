@@ -5,9 +5,15 @@ import '../styles/sidebar.css';
 function Sidebar() {
   const navigate = useNavigate();
 
+  // ! NEW CODE
+  const storedUser = JSON.parse(localStorage.getItem('shelflyUser') || 'null');
+  const activeUser = storedUser || INITIAL_USER;
+
   const handleLogout = () => {
+    localStorage.removeItem('shelflyUser');
     navigate('/login');
   };
+  // ! END NEW CODE
 
   return (
     <aside className="sidebar">
@@ -19,8 +25,8 @@ function Sidebar() {
               <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
             </svg>
           </div>
-          <h3 className="sidebar-username">{INITIAL_USER.name}</h3>
-          <p className="sidebar-email">{INITIAL_USER.email}</p>
+          <h3 className="sidebar-username">{activeUser.name}</h3>
+          <p className="sidebar-email">{activeUser.email}</p>
         </div>
 
         <hr className="sidebar-divider" />

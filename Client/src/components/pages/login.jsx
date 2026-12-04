@@ -1,58 +1,52 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom'; // ? HID UseNavigate
+import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import API_ENDPOINT from '../config/config';
 import '../styles/auth.css';
 import loginImage from '../../assets/login_image.png';
 
-import axios from 'axios'; // ! NEW CODE
-import API_ENDPOINT from '../config/config'; // ! NEW CODE
-
-
-
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
-  const navigate = useNavigate();
-  
-  /*
-  const handleLogin = (e) => {
-    e.preventDefault();
-    navigate('/dashboard');
-  }; */ // ? HID Navigate and Handle Login
-
-  // ! NEW CODE
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  const handleLogin =  async (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
+    setIsSubmitting(true);
 
     try {
       const result = await axios.post(`${API_ENDPOINT}/users/login`, {
-        email: email,
-        password: password
+        email: email.trim(),
+        password: password,
       });
-      console.log(result.data);
+
       if (result.data.success) {
+        // Store logged-in user info for Sidebar & Dashboard
+        localStorage.setItem('shelflyUser', JSON.stringify(result.data.user));
         alert(result.data.message);
-        navigate('/dashboard'); // ? Directs to Dashboard on Successful Login
+        navigate('/dashboard');
       } else {
         alert(result.data.message);
       }
     } catch (error) {
-      console.log(error);
-      alert("Error Loggin In");
+      console.error(error);
+      const serverMsg =
+        error.response?.data?.message || 'Unable to connect to the server.';
+      alert(serverMsg);
+    } finally {
+      setIsSubmitting(false);
     }
   };
-  // ! END NEW CODE
 
   return (
     <div className="login-page">
-      {/* Clickable Top-Left Logo */}
       <Link to="/" className="auth-logo">
         <span className="logo-green">SHELF</span>
         <span className="logo-dark">LY.</span>
       </Link>
 
-      {/* Left Form Column */}
       <div className="login-left">
         <div className="login-box">
           <p className="login-welcome">Welcome to</p>
@@ -71,10 +65,10 @@ function Login() {
                 id="login-email"
                 type="text"
                 className="auth-input"
-                placeholder="Enter your Email"
+                placeholder="Enter your Email or Username"
                 required
-                value={email} // ! NEW CODE
-                onChange={(e) => setEmail(e.target.value)} // ! NEW CODE
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
@@ -87,8 +81,8 @@ function Login() {
                   className="auth-input"
                   placeholder="Enter your Password"
                   required
-                  value={password} // ! NEW CODE
-                  onChange={(e) => setPassword(e.target.value)} // ! NEW CODE
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
                 <button
                   type="button"
@@ -114,8 +108,12 @@ function Login() {
               </a>
             </div>
 
-            <button type="submit" className="btn-auth-submit">
-              Log In
+            <button
+              type="submit"
+              className="btn-auth-submit"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Logging In...' : 'Log In'}
             </button>
 
             <p className="auth-switch-text">
@@ -125,7 +123,6 @@ function Login() {
         </div>
       </div>
 
-      {/* Right Illustration Column */}
       <div className="login-right">
         <div className="login-circle-bg">
           <img

@@ -17,6 +17,8 @@ app.get('/', (request, response) => {
     response.status(200).send("Hello");
 });
 
+// ? Hidden Previous Login and Greetings Tests
+/*
 app.post('/login', (request, response) => {
     const {username, password} = request.body;
 
@@ -37,6 +39,7 @@ app.post('/greetings', (request, response) => {
         message: `Hello, ${name} from ${course} section ${section}!`
     });
 });
+*/
 
 app.listen(8000, error => {
     if(error) {

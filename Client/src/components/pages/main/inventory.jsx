@@ -219,7 +219,7 @@ function Inventory() {
                         <button
                           type="button"
                           className="inv-action-btn neutral"
-                          title="Add +1 Stock"
+                          title="Edit Item"
                           onClick={() => handleQuickRestockOne(item.id)}
                         >
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

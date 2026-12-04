@@ -1,17 +1,48 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom'; // ? HID UseNavigate
 import '../styles/auth.css';
 import loginImage from '../../assets/login_image.png';
+
+import axios from 'axios'; // ! NEW CODE
+import API_ENDPOINT from '../config/config'; // ! NEW CODE
+
 
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
-
+  
+  /*
   const handleLogin = (e) => {
     e.preventDefault();
     navigate('/dashboard');
+  }; */ // ? HID Navigate and Handle Login
+
+  // ! NEW CODE
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleLogin =  async (event) => {
+    event.preventDefault();
+
+    try {
+      const result = await axios.post(`${API_ENDPOINT}/users/login`, {
+        email: email,
+        password: password
+      });
+      console.log(result.data);
+      if (result.data.success) {
+        alert(result.data.message);
+        navigate('/dashboard'); // ? Directs to Dashboard on Successful Login
+      } else {
+        alert(result.data.message);
+      }
+    } catch (error) {
+      console.log(error);
+      alert("Error Loggin In");
+    }
   };
+  // ! END NEW CODE
 
   return (
     <div className="login-page">
@@ -42,6 +73,8 @@ function Login() {
                 className="auth-input"
                 placeholder="Enter your Email"
                 required
+                value={email} // ! NEW CODE
+                onChange={(e) => setEmail(e.target.value)} // ! NEW CODE
               />
             </div>
 
@@ -54,6 +87,8 @@ function Login() {
                   className="auth-input"
                   placeholder="Enter your Password"
                   required
+                  value={password} // ! NEW CODE
+                  onChange={(e) => setPassword(e.target.value)} // ! NEW CODE
                 />
                 <button
                   type="button"

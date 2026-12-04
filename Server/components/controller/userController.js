@@ -97,4 +97,39 @@ router.delete('/delete/:id', async (request, response) => {
     }
 });
 
+// Login User
+router.post('/login', async (request, response) => {
+    try {
+        const { email, password } = request.body;
+
+        const user = await User.findOne({ email: email });
+
+        if (!user) {
+            return response.status(404).json({
+                message: 'User not found',
+                success: false
+            });
+        }
+
+        if (user.email === email && user.password == password) {
+            return response.status(200).json({
+                status: 'Login Successful',
+                message: `Hello ${user.name}, you have successfully logged in!`,
+                success: true,
+                user: user
+            });
+        } else {
+            return response.status(401).json({
+                message: 'Invalid email or password',
+                success: false
+            });
+        }
+    } catch (error) {
+        response.status(500).json({
+            message: 'Unable to Login',
+            success: false
+        });
+    }
+});
+
 module.exports = router;

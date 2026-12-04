@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 const connectDB = require('./components/config/dbConnect');
 const UserRoutes = require('./components/controller/userController');
 
@@ -6,6 +7,7 @@ const app = express();
 
 connectDB();
 
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 
@@ -41,5 +43,5 @@ app.listen(8000, error => {
         console.error("Error starting server;", error);
         process.exit(1);
     }
-    console.log('Server running on http://localhost:8000');
+    console.log('Server running on http://localhost: ', 8000);
 })

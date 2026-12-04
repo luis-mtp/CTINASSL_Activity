@@ -151,4 +151,33 @@ router.post('/login', async (request, response) => {
     }
 });
 
+// ! Fetch Logged In User Details
+// Get Name and Email Only
+router.get('/:id', async (request, response) => {
+    try {
+        const user = await User.findById(request.params.id).select('-password');
+        if (!user) {
+            return response.status(404).json({
+                message: 'User not found.',
+                success: false,
+            });
+        }
+
+        return response.status(200).json({
+            success: true,
+            user: {
+                id: user._id,
+                email: user.email,
+                name: user.name,
+            },
+        });
+    } catch (error) {
+        return response.status(500).json({
+            message: 'Unable to retrieve user details.',
+            error: error.message,
+            success: false,
+        });
+    }
+});
+
 module.exports = router;

@@ -2,12 +2,11 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { INITIAL_USER } from '../../data/dashboardData';
 import '../styles/sidebar.css';
 
-function Sidebar() {
-  const navigate = useNavigate();
-
+// ! Receives UserId argument from the DashboardLayout 
+function Sidebar({ user }) {
   // ! NEW CODE
-  const storedUser = JSON.parse(localStorage.getItem('shelflyUser') || 'null');
-  const activeUser = storedUser || INITIAL_USER;
+  const navigate = useNavigate();
+  const activeUser = user || INITIAL_USER;
 
   const handleLogout = () => {
     localStorage.removeItem('shelflyUser');

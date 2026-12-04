@@ -23,11 +23,14 @@ function Login() {
       });
 
       if (result.data.success) {
-        // Store logged-in user info for Sidebar & Dashboard
-        localStorage.setItem('shelflyUser', JSON.stringify(result.data.user));
+        // ! Store logged-in user ID for profile fetching
+        localStorage.setItem('shelflyUserId', result.data.user.id);
+
+        // TODO: Remove/Add that displays login success other than alerting 
         alert(result.data.message);
         navigate('/dashboard');
       } else {
+        // TODO: Change unsuccessful login notification (Wrong Credentials or No User Found)
         alert(result.data.message);
       }
     } catch (error) {

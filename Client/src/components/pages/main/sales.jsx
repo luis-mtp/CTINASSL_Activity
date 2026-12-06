@@ -1,10 +1,14 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
-  getInitialSalesState,
-  getSalesTrendSeries,
   getUniqueCategories,
+  filterLogsByTimeframe,
+  buildProductSalesRecords,
   filterSalesRecords,
   computeSalesKpis,
+  buildSalesTrendSeries,
+  buildCategoryBreakdown,
+  computeDynamicYTicks,
   formatPesoPlain,
   exportSalesTableCsv,
   buildSalesLineGeometry,
@@ -12,23 +16,31 @@ import {
 } from '../../../services/salesService';
 import '../../styles/sales.css';
 
-const SALES_Y_TICKS = [9000, 8000, 7000, 6000, 5000, 4000, 3000];
-
 function Sales() {
-  const initial = getInitialSalesState();
+  const { products = [], stockLogs = [], isLoadingData } = useOutletContext();
 
-  const [records] = useState(initial.records);
-  const [categoryBreakdown] = useState(initial.categories);
   const [timeframe, setTimeframe] = useState('Monthly');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
 
-  const categories = getUniqueCategories(records);
-  const filteredRecords = filterSalesRecords(records, selectedCategory);
-  const kpis = computeSalesKpis(filteredRecords, selectedCategory);
+  const categories = getUniqueCategories(products, stockLogs);
+  const activeCategory = categories.includes(selectedCategory)
+    ? selectedCategory
+    : 'All Categories';
 
-  const trendSeries = getSalesTrendSeries(timeframe);
-  const revenueGeo = buildSalesLineGeometry(trendSeries, 'revenue');
-  const profitGeo = buildSalesLineGeometry(trendSeries, 'profit');
+  const periodLogs = filterLogsByTimeframe(stockLogs, timeframe);
+  const kpis = computeSalesKpis(periodLogs, activeCategory);
+
+  const allRecords = buildProductSalesRecords(products, periodLogs);
+  const filteredRecords = filterSalesRecords(allRecords, activeCategory);
+
+  const trendSeries = buildSalesTrendSeries(stockLogs, timeframe, activeCategory);
+  const yTicks = computeDynamicYTicks(trendSeries, 6);
+  const maxTick = yTicks[0] || 5000;
+
+  const revenueGeo = buildSalesLineGeometry(trendSeries, 'revenue', maxTick);
+  const profitGeo = buildSalesLineGeometry(trendSeries, 'profit', maxTick);
+
+  const categoryBreakdown = buildCategoryBreakdown(products, periodLogs);
   const donutSegments = buildDonutSegments(categoryBreakdown, 64);
 
   return (
@@ -52,7 +64,7 @@ function Sales() {
           <div className="sales-select-wrapper">
             <select
               className="sales-category-select"
-              value={selectedCategory}
+              value={activeCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               aria-label="Filter by category"
             >
@@ -139,14 +151,14 @@ function Sales() {
           </div>
 
           <svg viewBox="0 0 560 225" className="sales-line-svg">
-            {SALES_Y_TICKS.map((tick, idx) => {
-              const y = 14 + (idx / (SALES_Y_TICKS.length - 1)) * 178;
+            {yTicks.map((tick, idx) => {
+              const y = 14 + (idx / (yTicks.length - 1)) * 178;
               return (
                 <g key={tick}>
-                  <text x="38" y={y + 3} textAnchor="end" className="sales-axis-label">
+                  <text x="44" y={y + 3} textAnchor="end" className="sales-axis-label">
                     {tick.toLocaleString()}
                   </text>
-                  <line x1="46" y1={y} x2="538" y2={y} className="sales-grid-line" />
+                  <line x1="52" y1={y} x2="538" y2={y} className="sales-grid-line" />
                 </g>
               );
             })}
@@ -182,15 +194,23 @@ function Sales() {
           </div>
 
           <div className="donut-legend">
-            {categoryBreakdown.map((cat) => (
-              <div key={cat.name} className="donut-legend-row">
-                <span
-                  className="legend-swatch"
-                  style={{ backgroundColor: cat.color }}
-                ></span>
-                <span>{cat.name}</span>
+            {categoryBreakdown.length === 0 ? (
+              <div className="donut-legend-row">
+                <span className="td-muted">No categories available</span>
               </div>
-            ))}
+            ) : (
+              categoryBreakdown.map((cat) => (
+                <div key={cat.name} className="donut-legend-row">
+                  <span
+                    className="legend-swatch"
+                    style={{ backgroundColor: cat.color }}
+                  ></span>
+                  <span>
+                    {cat.name} ({cat.soldCount})
+                  </span>
+                </div>
+              ))
+            )}
           </div>
 
           <div className="donut-svg-container">
@@ -238,29 +258,48 @@ function Sales() {
             </tr>
           </thead>
           <tbody>
-            {filteredRecords.map((item) => (
-              <tr key={item.id}>
-                <td className="td-bold">{item.id}</td>
-                <td>
-                  <div className="td-bold">{item.name}</div>
-                  <div className="td-sub">{item.category}</div>
-                </td>
-                <td className="td-bold">{item.sold}</td>
-                <td className="td-muted">{item.restocked}</td>
-                <td className="td-bold">{formatPesoPlain(item.revenue)}</td>
-                <td className="td-profit">{formatPesoPlain(item.profit)}</td>
-                <td className="td-muted">{item.onHand}</td>
-                <td>
-                  <span
-                    className={`td-status ${
-                      item.status === 'Out' ? 'status-out' : 'status-low'
-                    }`}
-                  >
-                    {item.status}
-                  </span>
+            {isLoadingData ? (
+              <tr>
+                <td colSpan="8" className="td-muted" style={{ textAlign: 'center', padding: '28px' }}>
+                  Loading sales analytics...
                 </td>
               </tr>
-            ))}
+            ) : filteredRecords.length === 0 ? (
+              <tr>
+                <td colSpan="8" className="td-muted" style={{ textAlign: 'center', padding: '28px' }}>
+                  No sales or product records found for this filter.
+                </td>
+              </tr>
+            ) : (
+              filteredRecords.map((item) => {
+                const statusClass =
+                  item.status === 'Out'
+                    ? 'status-out'
+                    : item.status === 'Low'
+                    ? 'status-low'
+                    : 'status-healthy';
+
+                return (
+                  <tr key={item._id}>
+                    <td className="td-bold">{item.id}</td>
+                    <td>
+                      <div className="td-bold">{item.name}</div>
+                      <div className="td-sub">{item.category}</div>
+                    </td>
+                    <td className="td-bold">{item.sold}</td>
+                    <td className="td-muted">{item.restocked}</td>
+                    <td className="td-bold">{formatPesoPlain(item.revenue)}</td>
+                    <td className="td-profit">{formatPesoPlain(item.profit)}</td>
+                    <td className="td-muted">{item.onHand}</td>
+                    <td>
+                      <span className={`td-status ${statusClass}`}>
+                        {item.status}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

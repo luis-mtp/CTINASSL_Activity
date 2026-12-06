@@ -3,7 +3,7 @@ const Product = require('../model/productModel');
 const StockLog = require('../model/stockLogModel');
 const generateNextLogCode = require('../utils/logCodeGenerator');
 
-// Log a Stock Movement (Quick Stock Log: Sale or Restock)
+// ! Log a Stock Movement (Quick Stock Log: Sale or Restock)
 router.post('/log', async (request, response) => {
     try {
         const { userId, productId, movement, quantityChanged } = request.body;
@@ -96,7 +96,7 @@ router.post('/log', async (request, response) => {
     }
 });
 
-// Get All Stock Activity Logs for a User
+// ! Get All Stock Activity Logs for a User
 router.get('/logs/:userId', async (request, response) => {
     try {
         const { userId } = request.params;

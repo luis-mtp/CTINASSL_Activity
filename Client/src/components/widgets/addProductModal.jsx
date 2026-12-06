@@ -1,21 +1,34 @@
 import { useState } from 'react';
-import { getCategoryOptions, createInventoryRecord } from '../../services/inventoryService';
+import { DEFAULT_CATEGORIES } from '../../services/inventoryService';
 import '../styles/addProductModal.css';
 
-function AddProductModal({ isOpen, onClose, onCreateProduct }) {
-  const categories = getCategoryOptions();
+function AddProductModal({
+  isOpen,
+  onClose,
+  onSaveProduct,
+  productToEdit = null,
+  availableCategories = DEFAULT_CATEGORIES,
+}) {
+  const isEditMode = Boolean(productToEdit);
+
+  const categories =
+    productToEdit?.category &&
+    !availableCategories.includes(productToEdit.category)
+      ? [productToEdit.category, ...availableCategories]
+      : availableCategories;
 
   const [formData, setFormData] = useState({
-    id: '',
-    binLocation: '',
-    name: '',
-    category: categories[1] || 'Peripherals',
-    unitLabel: 'pcs',
-    cost: '',
-    price: '',
-    qty: '',
-    minPoint: '',
+    sku: productToEdit?.sku || '',
+    binLocation: productToEdit?.binLocation || '',
+    name: productToEdit?.name || '',
+    category: productToEdit?.category || categories[0] || '',
+    unitLabel: productToEdit?.unitLabel || 'pcs',
+    unitCost: productToEdit?.unitCost ?? '',
+    unitPrice: productToEdit?.unitPrice ?? '',
+    quantity: productToEdit?.quantity ?? '',
+    minPoint: productToEdit?.minPoint ?? '',
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -24,24 +37,29 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const newProduct = createInventoryRecord(formData);
-    onCreateProduct(newProduct);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
-    // Reset form & close
-    setFormData({
-      id: '',
-      binLocation: '',
-      name: '',
-      category: categories[1] || 'Peripherals',
-      unitLabel: 'pcs',
-      cost: '',
-      price: '',
-      qty: '',
-      minPoint: '',
-    });
-    onClose();
+    const payload = {
+      sku: formData.sku.trim().toUpperCase(),
+      binLocation: formData.binLocation.trim() || 'Shelf 1',
+      name: formData.name.trim(),
+      category: formData.category,
+      unitLabel: formData.unitLabel.trim() || 'pcs',
+      unitCost: parseFloat(formData.unitCost) || 0,
+      unitPrice: parseFloat(formData.unitPrice) || 0,
+      quantity: parseInt(formData.quantity, 10) || 0,
+      minPoint: parseInt(formData.minPoint, 10) || 0,
+    };
+
+    const success = await onSaveProduct(payload, productToEdit?._id || null);
+    setIsSubmitting(false);
+
+    if (success) {
+      onClose();
+    }
   };
 
   return (
@@ -54,25 +72,28 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
         aria-labelledby="apm-heading"
       >
         <div className="apm-header">
-          <h2 id="apm-heading" className="apm-title">Add Products</h2>
+          <h2 id="apm-heading" className="apm-title">
+            {isEditMode ? 'Edit Product' : 'Add Products'}
+          </h2>
           <p className="apm-subtitle">
-            Search an SKU and adjust on-hand units in real time
+            {isEditMode
+              ? 'Update product specifications, pricing, or reorder threshold'
+              : 'Add a new SKU and initial on-hand stock to your catalog'}
           </p>
         </div>
 
         <hr className="apm-divider" />
 
         <form className="apm-form" onSubmit={handleSubmit}>
-          {/* Row 1: Product ID & Bin Location */}
           <div className="apm-grid-2">
             <div className="apm-field">
-              <label htmlFor="prod-id">Product ID</label>
+              <label htmlFor="prod-sku">Product ID</label>
               <input
-                id="prod-id"
-                name="id"
+                id="prod-sku"
+                name="sku"
                 type="text"
-                placeholder="ASR-MSE-001"
-                value={formData.id}
+                placeholder="XXX-XXX-XXX"
+                value={formData.sku}
                 onChange={handleChange}
                 required
               />
@@ -84,7 +105,7 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
                 id="prod-bin"
                 name="binLocation"
                 type="text"
-                placeholder="Shelf 3"
+                placeholder="Bin Location"
                 value={formData.binLocation}
                 onChange={handleChange}
                 required
@@ -92,21 +113,19 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
             </div>
           </div>
 
-          {/* Row 2: Product Name */}
           <div className="apm-field">
             <label htmlFor="prod-name">Product Name</label>
             <input
               id="prod-name"
               name="name"
               type="text"
-              placeholder="Asus Rog Wireless Mouse"
+              placeholder="Product Name"
               value={formData.name}
               onChange={handleChange}
               required
             />
           </div>
 
-          {/* Row 3: Category & Unit Label */}
           <div className="apm-grid-2">
             <div className="apm-field">
               <label htmlFor="prod-cat">Category</label>
@@ -151,18 +170,17 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
             </div>
           </div>
 
-          {/* Row 4: Unit Cost, Unit Price, On-Hand Qty, Min. Point */}
           <div className="apm-grid-4">
             <div className="apm-field">
               <label htmlFor="prod-cost">Unit Cost (₱)</label>
               <input
                 id="prod-cost"
-                name="cost"
+                name="unitCost"
                 type="number"
                 step="0.01"
                 min="0"
-                placeholder="1250.00"
-                value={formData.cost}
+                placeholder="0.00"
+                value={formData.unitCost}
                 onChange={handleChange}
                 required
               />
@@ -172,12 +190,12 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
               <label htmlFor="prod-price">Unit Price (₱)</label>
               <input
                 id="prod-price"
-                name="price"
+                name="unitPrice"
                 type="number"
                 step="0.01"
                 min="0"
-                placeholder="1200.00"
-                value={formData.price}
+                placeholder="0.00"
+                value={formData.unitPrice}
                 onChange={handleChange}
                 required
               />
@@ -187,12 +205,18 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
               <label htmlFor="prod-qty">On-Hand Qty.</label>
               <input
                 id="prod-qty"
-                name="qty"
+                name="quantity"
                 type="number"
                 min="0"
-                placeholder="20"
-                value={formData.qty}
+                placeholder="0"
+                value={formData.quantity}
                 onChange={handleChange}
+                disabled={isEditMode}
+                title={
+                  isEditMode
+                    ? 'Adjust stock quantities via Quick Stock Log'
+                    : 'Initial starting stock'
+                }
                 required
               />
             </div>
@@ -204,7 +228,7 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
                 name="minPoint"
                 type="number"
                 min="0"
-                placeholder="10"
+                placeholder="0"
                 value={formData.minPoint}
                 onChange={handleChange}
                 required
@@ -212,13 +236,20 @@ function AddProductModal({ isOpen, onClose, onCreateProduct }) {
             </div>
           </div>
 
-          {/* Footer Buttons */}
           <div className="apm-footer">
             <button type="button" className="apm-btn-cancel" onClick={onClose}>
               Cancel
             </button>
-            <button type="submit" className="apm-btn-create">
-              Create Product
+            <button
+              type="submit"
+              className="apm-btn-create"
+              disabled={isSubmitting}
+            >
+              {isSubmitting
+                ? 'Saving...'
+                : isEditMode
+                ? 'Save Changes'
+                : 'Create Product'}
             </button>
           </div>
         </form>

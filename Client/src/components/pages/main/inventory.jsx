@@ -1,46 +1,116 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import axios from 'axios';
+import API_ENDPOINT from '../../config/config';
 import {
-  getInitialInventory,
-  getCategoryOptions,
+  DEFAULT_CATEGORIES,
+  getProductFilterCategories,
   getInventoryStatus,
   filterInventoryItems,
   formatCurrencyPHP,
   exportInventoryToCsv,
 } from '../../../services/inventoryService';
 import AddProductModal from '../../widgets/addProductModal';
+import ModifyCategoriesModal from '../../widgets/modifyCategoriesModal';
+import DeleteConfirmModal from '../../widgets/deleteConfirmModal';
 import '../../styles/inventory.css';
 
 const STATUS_TABS = ['All', 'Healthy', 'Low', 'Out'];
 
 function Inventory() {
-  const [items, setItems] = useState(getInitialInventory);
+  const {
+    userId,
+    userCategories = DEFAULT_CATEGORIES,
+    updateUserCategories,
+    products = [],
+    isLoadingData,
+    refreshWorkspaceData,
+    openQuickStockForProduct,
+  } = useOutletContext();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [productToDelete, setProductToDelete] = useState(null);
 
-  const categories = ['All Categories', ...getCategoryOptions()];
+  // Filter dropdown reflects only categories currently present in products
+  const filterCategories = getProductFilterCategories(products);
+  const activeCategoryFilter = filterCategories.includes(selectedCategory)
+    ? selectedCategory
+    : 'All Categories';
+
   const filteredItems = filterInventoryItems(
-    items,
+    products,
     searchQuery,
-    selectedCategory,
+    activeCategoryFilter,
     statusFilter
   );
 
-  const handleAddProduct = (newProduct) => {
-    setItems((prev) => [...prev, newProduct]);
+  const handleOpenAddModal = () => {
+    setEditingProduct(null);
+    setIsProductModalOpen(true);
   };
 
-  const handleDeleteProduct = (productId) => {
-    setItems((prev) => prev.filter((item) => item.id !== productId));
+  const handleOpenEditModal = (product) => {
+    setEditingProduct(product);
+    setIsProductModalOpen(true);
   };
 
-  const handleQuickRestockOne = (productId) => {
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === productId ? { ...item, qty: item.qty + 1 } : item
-      )
-    );
+  const handleSaveProduct = async (payload, productId = null) => {
+    try {
+      if (productId) {
+        const res = await axios.put(
+          `${API_ENDPOINT}/products/update/${productId}`,
+          { userId, ...payload }
+        );
+        if (res.data.success) {
+          await refreshWorkspaceData();
+          return true;
+        }
+        alert(res.data.message);
+        return false;
+      } else {
+        const res = await axios.post(`${API_ENDPOINT}/products/create`, {
+          userId,
+          ...payload,
+        });
+        if (res.data.success) {
+          await refreshWorkspaceData();
+          return true;
+        }
+        alert(res.data.message);
+        return false;
+      }
+    } catch (error) {
+      const msg =
+        error.response?.data?.message || 'Unable to save product.';
+      alert(msg);
+      return false;
+    }
+  };
+
+  const handleConfirmDelete = async (item) => {
+    try {
+      const res = await axios.delete(
+        `${API_ENDPOINT}/products/delete/${item._id}`,
+        {
+          params: { userId },
+          data: { userId },
+        }
+      );
+      if (res.data.success) {
+        await refreshWorkspaceData();
+      } else {
+        alert(res.data.message);
+      }
+    } catch (error) {
+      const msg =
+        error.response?.data?.message || 'Unable to delete product.';
+      alert(msg);
+    }
   };
 
   return (
@@ -48,7 +118,6 @@ function Inventory() {
       {/* TOP FILTER & ACTION BAR */}
       <div className="inv-toolbar-card">
         <div className="inv-toolbar-left">
-          {/* Search Input */}
           <div className="inv-search-wrap">
             <svg
               className="inv-search-icon"
@@ -71,34 +140,55 @@ function Inventory() {
             />
           </div>
 
-          {/* Category Dropdown */}
-          <div className="inv-select-wrap">
-            <select
-              className="inv-category-select"
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              aria-label="Filter by category"
+          {/* Category Filter + Modify Categories Button */}
+          <div className="inv-category-group">
+            <div className="inv-select-wrap">
+              <select
+                className="inv-category-select"
+                value={activeCategoryFilter}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                aria-label="Filter by category"
+              >
+                {filterCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+              <svg
+                className="inv-select-chevron"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </div>
+
+            <button
+              type="button"
+              className="inv-btn-cat-manage"
+              title="Modify Categories"
+              onClick={() => setIsCategoryModalOpen(true)}
             >
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            <svg
-              className="inv-select-chevron"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                <line x1="7" y1="7" x2="7.01" y2="7" />
+              </svg>
+              <span>Categories</span>
+            </button>
           </div>
 
-          {/* Status Segmented Tabs */}
           <div className="inv-status-tabs">
             {STATUS_TABS.map((tab) => (
               <button
@@ -115,12 +205,12 @@ function Inventory() {
 
         <div className="inv-toolbar-right">
           <span className="inv-count-text">
-            {filteredItems.length} of {items.length} Products
+            {filteredItems.length} of {products.length} Products
           </span>
           <button
             type="button"
             className="inv-btn-add"
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={handleOpenAddModal}
           >
             + Add Product
           </button>
@@ -158,24 +248,30 @@ function Inventory() {
               <th>ID</th>
               <th>Name &amp; Bin</th>
               <th>Category</th>
-              <th>Cost</th>
-              <th>Price</th>
-              <th>Qty.</th>
-              <th>Min.</th>
+              <th className="inv-num-col">Cost</th>
+              <th className="inv-num-col">Price</th>
+              <th className="inv-num-col">Qty.</th>
+              <th className="inv-num-col">Min.</th>
               <th>Status</th>
-              <th>Actions</th>
+              <th className="inv-actions-col">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {filteredItems.length === 0 ? (
+            {isLoadingData ? (
               <tr>
                 <td colSpan="9" className="inv-empty-row">
-                  No products match your current filters.
+                  Loading inventory catalog...
+                </td>
+              </tr>
+            ) : filteredItems.length === 0 ? (
+              <tr>
+                <td colSpan="9" className="inv-empty-row">
+                  No products found. Click &quot;+ Add Product&quot; to get started.
                 </td>
               </tr>
             ) : (
               filteredItems.map((item) => {
-                const status = getInventoryStatus(item.qty, item.minPoint);
+                const status = getInventoryStatus(item.quantity, item.minPoint);
                 const statusClass =
                   status === 'Out'
                     ? 'status-out'
@@ -184,61 +280,56 @@ function Inventory() {
                     : 'status-healthy';
 
                 return (
-                  <tr key={item.id}>
-                    <td className="inv-id-cell" title={item.id}>
-                      {item.id}
+                  <tr key={item._id} className="inv-row">
+                    <td className="inv-id-cell" title={item.sku}>
+                      {item.sku}
                     </td>
                     <td>
                       <div className="inv-prod-name">{item.name}</div>
                       <div className="inv-prod-bin">{item.binLocation}</div>
                     </td>
-                    <td className="inv-muted">{item.category}</td>
-                    <td className="inv-bold">{formatCurrencyPHP(item.cost)}</td>
-                    <td className="inv-bold">{formatCurrencyPHP(item.price)}</td>
-                    <td className="inv-bold">{item.qty}</td>
-                    <td className="inv-muted">{item.minPoint}</td>
                     <td>
-                      <span className={`inv-status ${statusClass}`}>{status}</span>
+                      <span className="inv-cat-badge">{item.category}</span>
                     </td>
+                    <td className="inv-bold inv-num-col">
+                      {formatCurrencyPHP(item.unitCost)}
+                    </td>
+                    <td className="inv-bold inv-num-col">
+                      {formatCurrencyPHP(item.unitPrice)}
+                    </td>
+                    <td className="inv-bold inv-num-col">
+                      {item.quantity} <span className="inv-unit">{item.unitLabel}</span>
+                    </td>
+                    <td className="inv-muted inv-num-col">{item.minPoint}</td>
                     <td>
+                      <span className={`inv-status-pill ${statusClass}`}>
+                        {status}
+                      </span>
+                    </td>
+                    <td className="inv-actions-col">
                       <div className="inv-actions">
-                        {/* View / Quick Log Icon */}
                         <button
                           type="button"
-                          className="inv-action-btn neutral"
-                          title="Product Details"
-                          onClick={() => alert(`${item.name} (${item.id}) — ${item.qty} ${item.unitLabel}`)}
+                          className="inv-text-btn log"
+                          onClick={() => openQuickStockForProduct(item._id)}
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                          </svg>
+                          Log Stock
                         </button>
 
-                        {/* Quick Increment / Edit Icon */}
                         <button
                           type="button"
-                          className="inv-action-btn neutral"
-                          title="Edit Item"
-                          onClick={() => handleQuickRestockOne(item.id)}
+                          className="inv-text-btn edit"
+                          onClick={() => handleOpenEditModal(item)}
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                          </svg>
+                          Edit
                         </button>
 
-                        {/* Delete Icon */}
                         <button
                           type="button"
-                          className="inv-action-btn danger"
-                          title="Delete Product"
-                          onClick={() => handleDeleteProduct(item.id)}
+                          className="inv-text-btn delete"
+                          onClick={() => setProductToDelete(item)}
                         >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                          </svg>
+                          Delete
                         </button>
                       </div>
                     </td>
@@ -250,11 +341,31 @@ function Inventory() {
         </table>
       </div>
 
-      {/* ADD PRODUCT MODAL OVERLAY */}
+      {/* ADD / EDIT PRODUCT MODAL OVERLAY */}
       <AddProductModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onCreateProduct={handleAddProduct}
+        key={`${isProductModalOpen}-${editingProduct?._id || 'new'}`}
+        isOpen={isProductModalOpen}
+        onClose={() => setIsProductModalOpen(false)}
+        onSaveProduct={handleSaveProduct}
+        productToEdit={editingProduct}
+        availableCategories={userCategories}
+      />
+
+      {/* MODIFY CATEGORIES MODAL OVERLAY */}
+      <ModifyCategoriesModal
+        isOpen={isCategoryModalOpen}
+        onClose={() => setIsCategoryModalOpen(false)}
+        categories={userCategories}
+        products={products}
+        onUpdateCategories={updateUserCategories}
+      />
+
+      {/* DELETE CONFIRMATION MODAL OVERLAY */}
+      <DeleteConfirmModal
+        isOpen={Boolean(productToDelete)}
+        onClose={() => setProductToDelete(null)}
+        product={productToDelete}
+        onConfirmDelete={handleConfirmDelete}
       />
     </div>
   );

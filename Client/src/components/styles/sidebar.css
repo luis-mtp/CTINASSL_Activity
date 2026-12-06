@@ -8,6 +8,11 @@
 .sidebar {
   width: 245px;
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-sizing: border-box;
+  overflow-y: auto;
   background-color: #63966e;
   color: #ffffff;
   display: flex;
@@ -23,17 +28,57 @@
   text-align: center;
 }
 
+.sidebar-avatar-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+
+.sidebar-avatar-link:hover {
+  transform: scale(1.05);
+}
+
 .sidebar-avatar {
   width: 72px;
   height: 72px;
   border-radius: 50%;
   background-color: #b8bec4;
-  color: #f3f4f6;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  margin-bottom: 14px;
+  transition: box-shadow 0.18s ease;
+}
+
+.sidebar-avatar-link:hover .sidebar-avatar {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45);
+}
+
+.sidebar-avatar-link.active .sidebar-avatar {
+  box-shadow: 0 0 0 3px #ffffff;
+}
+
+.sidebar-avatar-badge {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #1b6b32;
+  border: 2px solid #63966e;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .avatar-svg {
@@ -101,6 +146,7 @@
   font-weight: 500;
   cursor: pointer;
   padding: 10px;
+  margin-top: 24px;
   transition: opacity 0.2s;
 }
 

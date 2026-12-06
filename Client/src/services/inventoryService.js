@@ -1,16 +1,26 @@
-import { INITIAL_INVENTORY_ITEMS, INVENTORY_CATEGORIES } from '../data/inventoryData';
+export const DEFAULT_CATEGORIES = [
+  'Accessories',
+  'Storage',
+];
 
-export function getInitialInventory() {
-  return [...INITIAL_INVENTORY_ITEMS];
+/**
+ * Extracts unique categories currently used by products in the catalog
+ */
+export function getProductFilterCategories(products) {
+  const uniqueCategories = Array.from(
+    new Set(
+      products
+        .map((item) => item.category?.trim())
+        .filter(Boolean)
+    )
+  ).sort((a, b) => a.localeCompare(b));
+
+  return ['All Categories', ...uniqueCategories];
 }
 
-export function getCategoryOptions() {
-  return [...INVENTORY_CATEGORIES];
-}
-
-export function getInventoryStatus(qty, minPoint) {
-  if (Number(qty) === 0) return 'Out';
-  if (Number(qty) <= Number(minPoint)) return 'Low';
+export function getInventoryStatus(quantity, minPoint) {
+  if (Number(quantity) === 0) return 'Out';
+  if (Number(quantity) <= Number(minPoint)) return 'Low';
   return 'Healthy';
 }
 
@@ -18,11 +28,11 @@ export function filterInventoryItems(items, searchQuery, selectedCategory, statu
   const query = searchQuery.trim().toLowerCase();
 
   return items.filter((item) => {
-    const status = getInventoryStatus(item.qty, item.minPoint);
+    const status = getInventoryStatus(item.quantity, item.minPoint);
 
     const matchesSearch =
       !query ||
-      item.id.toLowerCase().includes(query) ||
+      (item.sku && item.sku.toLowerCase().includes(query)) ||
       item.name.toLowerCase().includes(query) ||
       item.binLocation.toLowerCase().includes(query);
 
@@ -38,31 +48,19 @@ export function filterInventoryItems(items, searchQuery, selectedCategory, statu
   });
 }
 
-export function createInventoryRecord(formData) {
-  return {
-    id: formData.id.trim() || `PRD-${Date.now().toString().slice(-4)}`,
-    name: formData.name.trim(),
-    binLocation: formData.binLocation.trim() || 'Shelf 1',
-    category: formData.category || 'Category 1',
-    unitLabel: formData.unitLabel.trim() || 'pcs',
-    cost: parseFloat(formData.cost) || 0,
-    price: parseFloat(formData.price) || 0,
-    qty: parseInt(formData.qty, 10) || 0,
-    minPoint: parseInt(formData.minPoint, 10) || 0,
-  };
-}
-
 export function formatCurrencyPHP(value) {
-  return `₱${Number(value).toFixed(2)}`;
+  return `₱${Number(value || 0).toFixed(2)}`;
 }
 
 export function exportInventoryToCsv(items) {
-  const headers = ['ID,Name,Bin Location,Category,Unit,Cost,Price,Qty,Min Point,Status'];
+  const headers = ['SKU,Name,Bin Location,Category,Unit,Cost,Price,Qty,Min Point,Status'];
   const rows = items.map((item) => {
-    const status = getInventoryStatus(item.qty, item.minPoint);
-    return `"${item.id}","${item.name}","${item.binLocation}","${item.category}","${
+    const status = getInventoryStatus(item.quantity, item.minPoint);
+    return `"${item.sku}","${item.name}","${item.binLocation}","${item.category}","${
       item.unitLabel
-    }",${item.cost.toFixed(2)},${item.price.toFixed(2)},${item.qty},${item.minPoint},"${status}"`;
+    }",${Number(item.unitCost).toFixed(2)},${Number(item.unitPrice).toFixed(2)},${
+      item.quantity
+    },${item.minPoint},"${status}"`;
   });
 
   const csvString = [headers, ...rows].join('\n');

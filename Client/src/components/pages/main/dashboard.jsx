@@ -1,36 +1,39 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import {
-  getDashboardSnapshot,
-  getChartSeriesByPeriod,
-  formatPHP,
-  restockQueueItem,
-  recalculateStockStats,
-  exportCategoryCsv,
+  computeDashboardStats,
+  buildDashboardChartSeries,
+  computeDashboardYTicks,
   buildSmoothChartGeometry,
+  buildLowStockQueue,
+  buildTopSellingProducts,
+  buildCategorySalesSummary,
+  formatPHP,
+  exportCategoryCsv,
 } from '../../../services/dashboardService';
 import '../../styles/dashboard.css';
 
-const Y_TICKS = [180000, 160000, 140000, 120000, 100000, 80000, 60000, 40000, 20000];
-
 function Dashboard() {
-  const initial = getDashboardSnapshot();
+  const {
+    products = [],
+    stockLogs = [],
+    isLoadingData,
+    openQuickStockForProduct,
+  } = useOutletContext();
 
-  const [stats, setStats] = useState(initial.stats);
-  const [lowStockQueue, setLowStockQueue] = useState(initial.lowStockQueue);
-  const [topProducts] = useState(initial.topProducts);
-  const [categorySales] = useState(initial.categorySales);
   const [chartPeriod, setChartPeriod] = useState('Monthly');
 
-  const activeSeries = getChartSeriesByPeriod(chartPeriod);
-  const salesGeo = buildSmoothChartGeometry(activeSeries, 'sales');
-  const profitGeo = buildSmoothChartGeometry(activeSeries, 'profit');
+  const stats = computeDashboardStats(products, stockLogs);
+  const activeSeries = buildDashboardChartSeries(stockLogs, chartPeriod);
+  const yTicks = computeDashboardYTicks(activeSeries, 6);
+  const maxTick = yTicks[0] || 5000;
 
-  const handleRestock = (itemId) => {
-    const updatedQueue = restockQueueItem(lowStockQueue, itemId, 10);
-    setLowStockQueue(updatedQueue);
-    setStats(recalculateStockStats(stats, updatedQueue));
-  };
+  const salesGeo = buildSmoothChartGeometry(activeSeries, 'sales', maxTick);
+  const profitGeo = buildSmoothChartGeometry(activeSeries, 'profit', maxTick);
+
+  const lowStockQueue = buildLowStockQueue(products);
+  const topProducts = buildTopSellingProducts(products, stockLogs, 4);
+  const categorySales = buildCategorySalesSummary(products, stockLogs);
 
   return (
     <div className="dashboard-container">
@@ -64,7 +67,7 @@ function Dashboard() {
             <div>
               <h2 className="card-title">Sales vs Profit</h2>
               <p className="card-subtitle">
-                Comparison of outgoing revenue against incoming restock.
+                Comparison of gross sales revenue against earned profit.
               </p>
             </div>
 
@@ -87,15 +90,15 @@ function Dashboard() {
               <span className="legend-box sales"></span> Sales
             </span>
             <span className="legend-item">
-              <span className="legend-box profit"></span> profit
+              <span className="legend-box profit"></span> Profit
             </span>
           </div>
 
           <div className="chart-svg-wrapper">
             <svg viewBox="0 0 560 215" className="line-chart-svg">
               {/* Horizontal Grid Lines & Y-Axis Labels */}
-              {Y_TICKS.map((tick, idx) => {
-                const y = 14 + (idx / (Y_TICKS.length - 1)) * 168;
+              {yTicks.map((tick, idx) => {
+                const y = 14 + (idx / (yTicks.length - 1)) * 168;
                 return (
                   <g key={tick}>
                     <text x="44" y={y + 3} textAnchor="end" className="chart-axis-text">
@@ -161,36 +164,40 @@ function Dashboard() {
           </div>
 
           <div className="queue-list">
-            {lowStockQueue.map((item) => (
-              <div key={item.id} className="queue-item">
-                <div className="queue-item-info">
-                  <div className="queue-item-top">
-                    <span className="item-name">{item.name}</span>
-                    <span
-                      className={`status-tag ${
-                        item.quantity === 0
-                          ? 'status-out'
-                          : item.quantity <= 5
-                          ? 'status-low'
-                          : 'status-ok'
-                      }`}
-                    >
-                      {item.status}
-                    </span>
+            {isLoadingData ? (
+              <p className="item-desc">Checking stock levels...</p>
+            ) : lowStockQueue.length === 0 ? (
+              <p className="item-desc">All products are sufficiently stocked.</p>
+            ) : (
+              lowStockQueue.map((item) => (
+                <div key={item._id} className="queue-item">
+                  <div className="queue-item-info">
+                    <div className="queue-item-top">
+                      <span className="item-name">{item.name}</span>
+                      <span
+                        className={`status-tag ${
+                          item.quantity === 0 ? 'status-out' : 'status-low'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </div>
+                    <p className="item-desc">{item.description}</p>
+                    <p className="item-qty">
+                      {item.quantity} {item.unitLabel}
+                    </p>
                   </div>
-                  <p className="item-desc">{item.description}</p>
-                  <p className="item-qty">{item.quantity} pcs</p>
-                </div>
 
-                <button
-                  type="button"
-                  className="btn-restock"
-                  onClick={() => handleRestock(item.id)}
-                >
-                  Restock
-                </button>
-              </div>
-            ))}
+                  <button
+                    type="button"
+                    className="btn-restock"
+                    onClick={() => openQuickStockForProduct(item._id)}
+                  >
+                    Restock
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -206,27 +213,35 @@ function Dashboard() {
           </div>
 
           <div className="top-products-list">
-            {topProducts.map((prod) => (
-              <div key={prod.id} className="top-product-item">
-                <div className="top-product-row">
-                  <div>
-                    <div className="item-name">{prod.name}</div>
-                    <div className="item-desc">{prod.description}</div>
+            {isLoadingData ? (
+              <p className="item-desc">Loading top products...</p>
+            ) : topProducts.length === 0 ? (
+              <p className="item-desc">No sales recorded yet.</p>
+            ) : (
+              topProducts.map((prod) => (
+                <div key={prod.id} className="top-product-item">
+                  <div className="top-product-row">
+                    <div>
+                      <div className="item-name">{prod.name}</div>
+                      <div className="item-desc">{prod.description}</div>
+                    </div>
+                    <div className="item-price">{formatPHP(prod.revenue)}</div>
                   </div>
-                  <div className="item-price">{formatPHP(prod.revenue)}</div>
-                </div>
 
-                <div className="progress-row">
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill"
-                      style={{ width: `${prod.progressPercent}%` }}
-                    ></div>
+                  <div className="progress-row">
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill"
+                        style={{ width: `${prod.progressPercent}%` }}
+                      ></div>
+                    </div>
+                    <span className="sold-count">
+                      {prod.soldCount} {prod.soldCount === 1 ? 'piece' : 'pieces'}
+                    </span>
                   </div>
-                  <span className="sold-count">{prod.soldCount} pieces</span>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -255,14 +270,22 @@ function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {categorySales.map((row) => (
-                <tr key={row.id}>
-                  <td>{row.category}</td>
-                  <td className="text-right">{row.productsCount}</td>
-                  <td className="text-right">{formatPHP(row.stockValue)}</td>
-                  <td className="text-right">{row.sold}</td>
+              {categorySales.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="item-desc">
+                    No category data available.
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                categorySales.map((row) => (
+                  <tr key={row.category}>
+                    <td>{row.category}</td>
+                    <td className="text-right">{row.productsCount}</td>
+                    <td className="text-right">{formatPHP(row.stockValue)}</td>
+                    <td className="text-right">{row.sold}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

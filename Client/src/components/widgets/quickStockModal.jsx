@@ -1,18 +1,24 @@
 import { useState } from 'react';
 import {
   formatPHP,
-  getStockStatusLabel,
   filterQuickStockProducts,
   calculateStockImpact,
 } from '../../services/dashboardService';
 import '../styles/quickStock.css';
 
-function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
+function QuickStockModal({
+  isOpen,
+  onClose,
+  products,
+  initialSelectedId = null,
+  onCommitUpdate,
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
-  const [selectedId, setSelectedId] = useState(products[0]?.id || null);
+  const [selectedId, setSelectedId] = useState(initialSelectedId);
   const [movementType, setMovementType] = useState('Restock'); // 'Sale' | 'Restock'
   const [quantityChanged, setQuantityChanged] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -23,17 +29,23 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
   );
 
   const selectedProduct =
-    filteredProducts.find((p) => p.id === selectedId) ||
+    filteredProducts.find((p) => p._id === selectedId) ||
     filteredProducts[0] ||
-    products.find((p) => p.id === selectedId) ||
+    products.find((p) => p._id === selectedId) ||
     products[0];
+
+  const activeUnitRate = selectedProduct
+    ? movementType === 'Sale'
+      ? selectedProduct.unitPrice
+      : selectedProduct.unitCost
+    : 0;
 
   const { projectedQty, totalCost } = selectedProduct
     ? calculateStockImpact(
         selectedProduct.quantity,
         movementType,
         quantityChanged,
-        selectedProduct.unitPrice
+        activeUnitRate
       )
     : { projectedQty: 0, totalCost: 0 };
 
@@ -50,17 +62,29 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
     setQuantityChanged(Number.isNaN(val) || val < 1 ? 1 : val);
   };
 
-  const handleCommit = () => {
-    if (!selectedProduct) return;
-    onCommitUpdate(selectedProduct.id, movementType, quantityChanged);
-    setQuantityChanged(1);
-    onClose();
+  const handleCommit = async () => {
+    if (!selectedProduct || isSubmitting) return;
+    setIsSubmitting(true);
+
+    const result = await onCommitUpdate(
+      selectedProduct._id,
+      movementType,
+      quantityChanged
+    );
+
+    setIsSubmitting(false);
+    if (result?.success) {
+      setQuantityChanged(1);
+      onClose();
+    }
   };
 
-  const getStatusClass = (qty) => {
-    if (qty === 0) return 'qsl-status-out';
-    if (qty <= 5) return 'qsl-status-low';
-    return 'qsl-status-ok';
+  const getProductStatus = (item) => {
+    if (item.quantity === 0) return { label: 'No Stock', className: 'qsl-status-out' };
+    if (item.quantity <= (item.minPoint ?? 5)) {
+      return { label: 'Low Stock', className: 'qsl-status-low' };
+    }
+    return { label: 'In Stock', className: 'qsl-status-ok' };
   };
 
   return (
@@ -72,7 +96,6 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
         aria-modal="true"
         aria-labelledby="qsl-heading"
       >
-        {/* Drawer Header */}
         <div className="qsl-header">
           <h2 id="qsl-heading" className="qsl-title">Quick Stock Log</h2>
           <p className="qsl-subtitle">
@@ -82,7 +105,6 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
 
         <hr className="qsl-divider" />
 
-        {/* Scrollable Body */}
         <div className="qsl-body">
           {/* 1. SELECT PRODUCT */}
           <div className="qsl-section">
@@ -119,19 +141,18 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
               />
             </div>
 
-            {/* Product List Box */}
             <div className="qsl-product-list">
               {filteredProducts.length === 0 ? (
                 <div className="qsl-empty-list">No matching products found.</div>
               ) : (
                 filteredProducts.map((item) => {
-                  const isSelected = selectedProduct?.id === item.id;
-                  const statusLabel = getStockStatusLabel(item.quantity);
+                  const isSelected = selectedProduct?._id === item._id;
+                  const status = getProductStatus(item);
                   return (
                     <div
-                      key={item.id}
+                      key={item._id}
                       className={`qsl-product-row ${isSelected ? 'selected' : ''}`}
-                      onClick={() => setSelectedId(item.id)}
+                      onClick={() => setSelectedId(item._id)}
                     >
                       <div className="qsl-row-meta">
                         <span>
@@ -139,14 +160,14 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
                           <span className="qsl-cat">{item.category}</span>
                         </span>
                         <span className="qsl-qty-text">
-                          <strong>{item.quantity}</strong> pcs.
+                          <strong>{item.quantity}</strong> {item.unitLabel || 'pcs'}.
                         </span>
                       </div>
 
                       <div className="qsl-row-main">
                         <span className="qsl-item-name">{item.name}</span>
-                        <span className={`qsl-status-text ${getStatusClass(item.quantity)}`}>
-                          {statusLabel}
+                        <span className={`qsl-status-text ${status.className}`}>
+                          {status.label}
                         </span>
                       </div>
                     </div>
@@ -155,7 +176,6 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
               )}
             </div>
 
-            {/* Selected Product Summary Card */}
             {selectedProduct && (
               <div className="qsl-selected-card">
                 <div className="qsl-row-meta">
@@ -164,14 +184,19 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
                     <span className="qsl-cat">{selectedProduct.category}</span>
                   </span>
                   <span className="qsl-unit-price">
-                    <strong>{formatPHP(selectedProduct.unitPrice)}</strong> / pc
+                    <strong>{formatPHP(activeUnitRate)}</strong> /{' '}
+                    {selectedProduct.unitLabel || 'pc'}
                   </span>
                 </div>
 
                 <div className="qsl-row-main">
                   <span className="qsl-item-name">{selectedProduct.name}</span>
-                  <span className={`qsl-status-text ${getStatusClass(selectedProduct.quantity)}`}>
-                    {getStockStatusLabel(selectedProduct.quantity)}
+                  <span
+                    className={`qsl-status-text ${
+                      getProductStatus(selectedProduct).className
+                    }`}
+                  >
+                    {getProductStatus(selectedProduct).label}
                   </span>
                 </div>
               </div>
@@ -233,7 +258,6 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
               </button>
             </div>
 
-            {/* Stock Impact Box */}
             {selectedProduct && (
               <div className="qsl-impact-box">
                 <div className="qsl-impact-left">
@@ -246,7 +270,9 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
                 </div>
 
                 <div className="qsl-impact-right">
-                  <span className="qsl-impact-label">Cost</span>
+                  <span className="qsl-impact-label">
+                    {movementType === 'Sale' ? 'Revenue' : 'Cost'}
+                  </span>
                   <div className="qsl-impact-cost">{formatPHP(totalCost)}</div>
                 </div>
               </div>
@@ -254,13 +280,17 @@ function QuickStockModal({ isOpen, onClose, products, onCommitUpdate }) {
           </div>
         </div>
 
-        {/* Footer Actions */}
         <div className="qsl-footer">
           <button type="button" className="qsl-btn-cancel" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="qsl-btn-commit" onClick={handleCommit}>
-            Commit Update
+          <button
+            type="button"
+            className="qsl-btn-commit"
+            onClick={handleCommit}
+            disabled={!selectedProduct || isSubmitting}
+          >
+            {isSubmitting ? 'Saving...' : 'Commit Update'}
           </button>
         </div>
       </aside>

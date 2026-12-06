@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import {
-  getInitialActivityLogs,
   getDateRangeOptions,
+  normalizeActivityLog,
   filterActivityLogs,
   computeActivityKpis,
   formatPesoSimple,
@@ -12,14 +13,21 @@ import '../../styles/activity.css';
 const MOVEMENT_TABS = ['All', 'Sales (-)', 'Restocks (+)'];
 
 function StockActivity() {
-  const [logs] = useState(getInitialActivityLogs);
+  const { stockLogs = [], isLoadingData } = useOutletContext();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange, setDateRange] = useState('Last 30 Days');
-  const [movementFilter, setMovementFilter] = useState('Sales (-)');
+  const [movementFilter, setMovementFilter] = useState('All');
 
   const dateRanges = getDateRangeOptions();
-  const kpis = computeActivityKpis(logs);
-  const filteredLogs = filterActivityLogs(logs, searchQuery, dateRange, movementFilter);
+  const normalizedLogs = stockLogs.map(normalizeActivityLog);
+  const kpis = computeActivityKpis(normalizedLogs);
+  const filteredLogs = filterActivityLogs(
+    normalizedLogs,
+    searchQuery,
+    dateRange,
+    movementFilter
+  );
 
   return (
     <div className="act-container">
@@ -43,7 +51,7 @@ function StockActivity() {
             <input
               type="text"
               className="act-search-input"
-              placeholder="Search a Product..."
+              placeholder="Search a Product or Log ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -154,10 +162,16 @@ function StockActivity() {
             </tr>
           </thead>
           <tbody>
-            {filteredLogs.length === 0 ? (
+            {isLoadingData ? (
               <tr>
                 <td colSpan="7" className="act-empty-row">
-                  No stock activity logs match your filters.
+                  Loading stock activity...
+                </td>
+              </tr>
+            ) : filteredLogs.length === 0 ? (
+              <tr>
+                <td colSpan="7" className="act-empty-row">
+                  No stock activity logs found.
                 </td>
               </tr>
             ) : (
@@ -167,12 +181,15 @@ function StockActivity() {
                   log.qtyChanged > 0 ? `+${log.qtyChanged}` : `${log.qtyChanged}`;
 
                 return (
-                  <tr key={log.id}>
+                  <tr key={log._id}>
                     <td className="act-date-cell">{log.dateTime}</td>
                     <td className="act-logid-cell">{log.id}</td>
                     <td>
                       <div className="act-prod-name">{log.productName}</div>
-                      <div className="act-prod-bin">{log.binLocation}</div>
+                      <div className="act-prod-bin">
+                        {log.productSku ? `${log.productSku} • ` : ''}
+                        {log.binLocation}
+                      </div>
                     </td>
                     <td>
                       <span className={`act-move-text ${isSale ? 'sale' : 'restock'}`}>

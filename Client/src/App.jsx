@@ -7,6 +7,7 @@ import Dashboard from './components/pages/main/dashboard';
 import Inventory from './components/pages/main/inventory';
 import Sales from './components/pages/main/sales';
 import StockActivity from './components/pages/main/activity';
+import Account from './components/pages/main/account';
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/sales" element={<Sales />} />
         <Route path="/stock-activity" element={<StockActivity />} />
+        <Route path="/account" element={<Account />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

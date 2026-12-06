@@ -1,0 +1,174 @@
+.mcm-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 24, 39, 0.55);
+  z-index: 2150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.mcm-modal {
+  background-color: #eaf7ee;
+  width: 100%;
+  max-width: 460px;
+  border-radius: 14px;
+  padding: 24px 26px 22px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  animation: mcmPopIn 0.18s ease-out;
+}
+
+@keyframes mcmPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mcm-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2c2c2c;
+  line-height: 1.2;
+}
+
+.mcm-subtitle {
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.mcm-divider {
+  border: none;
+  border-top: 1px solid #d1d5db;
+  margin: 14px 0 18px;
+}
+
+.mcm-add-form {
+  display: flex;
+  gap: 8px;
+}
+
+.mcm-input {
+  flex: 1;
+  padding: 9px 12px;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #111827;
+}
+
+.mcm-input:focus {
+  outline: 2px solid #2e7d32;
+  border-color: transparent;
+}
+
+.mcm-btn-add {
+  background-color: #baf2a8;
+  border: 1px solid #82b578;
+  border-radius: 7px;
+  padding: 0 16px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1b6b32;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mcm-btn-add:hover {
+  background-color: #a6ea91;
+}
+
+.mcm-error {
+  color: #b91c1c;
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.mcm-list {
+  margin-top: 16px;
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.mcm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+
+.mcm-item-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mcm-item-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.mcm-item-badge {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #6b7280;
+  background-color: #f3f4f6;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.mcm-btn-delete {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 5px;
+  background-color: #fee2e2;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mcm-btn-delete:hover {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+
+.mcm-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+
+.mcm-btn-done {
+  background-color: #ffffff;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  padding: 8px 22px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+}
+
+.mcm-btn-done:hover {
+  background-color: #f3f4f6;
+}

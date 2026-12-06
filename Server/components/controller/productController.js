@@ -3,7 +3,7 @@ const Product = require('../model/productModel');
 const StockLog = require('../model/stockLogModel');
 const generateNextLogCode = require('../utils/logCodeGenerator');
 
-// Get All Products for a Specific User
+// ! Get All Products for a Specific User
 router.get('/user/:userId', async (request, response) => {
     try {
         const { userId } = request.params;
@@ -23,7 +23,7 @@ router.get('/user/:userId', async (request, response) => {
     }
 });
 
-// Create a New Product
+// ! Create a New Product
 router.post('/create', async (request, response) => {
     try {
         const {
@@ -118,7 +118,7 @@ router.post('/create', async (request, response) => {
     }
 });
 
-// Update Product Details (Owner-Checked)
+// ! Update Product Details (Owner-Checked)
 router.put('/update/:productId', async (request, response) => {
     try {
         const { productId } = request.params;
@@ -174,7 +174,7 @@ router.put('/update/:productId', async (request, response) => {
     }
 });
 
-// Delete Product (Owner-Checked)
+// ! Delete Product (Owner-Checked)
 router.delete('/delete/:productId', async (request, response) => {
     try {
         const { productId } = request.params;
